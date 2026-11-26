@@ -1,9 +1,16 @@
-from datime import date
+from datetime import date
+
+from enum import Enum
 
 from pydantic import (
     BaseModel, EmailStr, field_validator, 
     model_validator, Field, ConfigDict
 )
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
 
 class UserBase(BaseModel):
     name: str
@@ -28,16 +35,21 @@ class UserCreateSchema(UserBase):
         if not any(char.isdigit() for char in value):
             raise ValueError('A senha deve conter pelo menos um número')
 
+        if not any(c.isupper() for c in value):
+            raise ValueError('A senha deve conter pelo menos uma letra maiúscula')
+        
         return value
 
     @model_validator(mode='after')
     def passwords_match(self):
-        if self.password != self.confirm_password:
+        if self.password_hash != self.confirm_password:
             raise ValueError('As senhas não coincidem')
         return self
 
 
 class UserSchema(UserBase):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
 
 
@@ -53,7 +65,7 @@ class SubjectSchema(SubjectBase):
     user_id: int
 
 
-class Priority(str):
+class Priority(str, Enum):
     LOW = 'low'
     MEDIUM = 'medium'
     HIGH = 'high'
