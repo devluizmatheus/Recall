@@ -87,11 +87,7 @@ class ChecklistItem:
 
     id: Mapped[int] = mapped_column(init=False, primary_key=True)
     text: Mapped[str] = mapped_column(String(150))
-    done: Mapped[bool] = mapped_column()
+    done: Mapped[bool] = mapped_column(default=False)
     position: Mapped[int]
-    task_id: Mapped[int] = mapped_column(
-        ForeignKey('task.id')
-    )
+    task_id: Mapped[int] = mapped_column(ForeignKey('task.id', ondelete='CASCADE'))
 
-
-    
