@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+/* Faz o "dark:" do Tailwind obedecer à classe .dark no <html>
+   (em vez de seguir só o tema do sistema) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Cores e fonte do Recall. Viram classes do Tailwind:
+   bg-paper, text-ink, text-graphite, border-rule, bg-pen, bg-highlight... */
+@theme {
+  --font-sans: "Schibsted Grotesk", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #F7F8FA;
+  --color-ink: #1F2430;
+  --color-graphite: #6B7080;
+  --color-rule: #E3E6EC;
+  --color-pen: #2B4ACB;
+  --color-pen-dark: #1F37A0;
+  --color-highlight: #FFE45C;
+  --color-card: #FFFFFF;
+}
+
+/* Tema escuro: as mesmas cores com outros valores.
+   Como as classes (bg-paper, text-ink...) leem essas variáveis,
+   tudo muda de uma vez quando o <html> recebe a classe .dark */
+.dark {
+  --color-paper: #13161D;
+  --color-card: #1B1F29;
+  --color-ink: #E7E9EF;
+  --color-graphite: #9BA1AF;
+  --color-rule: #2C3240;
+  --color-pen: #5470F0;
+  --color-pen-dark: #4560DC;
+  --color-highlight: #6E5C14;
+  color-scheme: dark; /* calendário, relógio e barras de rolagem escuros */
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+/* Linhas de caderno no fundo das colunas da semana */
+.ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    var(--color-rule) 31px,
+    var(--color-rule) 32px
+  );
+}
+
+/* Marca-texto atrás do texto (usado no dia de hoje e no logo) */
+.highlight {
+  background: linear-gradient(
+    transparent 50%,
+    var(--color-highlight) 50%,
+    var(--color-highlight) 92%,
+    transparent 92%
+  );
+  padding: 0 0.12em;
+}
+
+/* Estilo do Markdown das notas (usado na Parte 8) */
+.markdown { line-height: 1.7; }
+.markdown h1 { font-size: 1.75rem; font-weight: 700; margin: 1.2rem 0 0.6rem; }
+.markdown h2 { font-size: 1.4rem; font-weight: 700; margin: 1.1rem 0 0.5rem; }
+.markdown h3 { font-size: 1.15rem; font-weight: 600; margin: 1rem 0 0.4rem; }
+.markdown p { margin: 0.6rem 0; }
+.markdown ul { list-style: disc; padding-left: 1.5rem; margin: 0.6rem 0; }
+.markdown ol { list-style: decimal; padding-left: 1.5rem; margin: 0.6rem 0; }
+.markdown li.task-list-item { list-style: none; margin-left: -1.25rem; }
+.markdown a { color: var(--color-pen); text-decoration: underline; }
+.markdown blockquote { border-left: 3px solid var(--color-highlight); padding-left: 1rem; color: var(--color-graphite); margin: 0.8rem 0; }
+.markdown code { background: var(--color-paper); padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.9em; }
+.markdown pre { background: #1F2430; color: #F7F8FA; padding: 1rem; border-radius: 8px; overflow-x: auto; margin: 0.8rem 0; }
+.dark .markdown pre { background: #0D0F14; }
+.dark .markdown code { background: var(--color-rule); }
+.markdown pre code { background: none; padding: 0; color: inherit; }
+.markdown table { border-collapse: collapse; margin: 0.8rem 0; }
+.markdown th, .markdown td { border: 1px solid var(--color-rule); padding: 0.4rem 0.75rem; }
+.markdown hr { border-color: var(--color-rule); margin: 1.2rem 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
