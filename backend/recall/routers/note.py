@@ -107,7 +107,7 @@ async def NoteUpdate(
     try:
         db_note.title = note.title
         db_note.content = note.content
-        db_note.Tag_id = note.tag_id
+        db_note.tag_id = note.tag_id
 
         await session.commit()
         await session.refresh(db_note)

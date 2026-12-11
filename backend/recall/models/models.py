@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
 
 from sqlalchemy import DateTime, ForeignKey, String, Text, UniqueConstraint
@@ -63,7 +63,11 @@ class Task(TimestampMixin):
     id: Mapped[int] = mapped_column(init=False, primary_key=True)
     name: Mapped[str] = mapped_column(String(255))
     text: Mapped[str] = mapped_column(Text)
-    due_date: Mapped[datetime | None] = mapped_column(
+    day: Mapped[date | None] = mapped_column(default=None)
+    start_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), default=None
+    )
+    end_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None
     )
     checklist_items: Mapped[list['ChecklistItem']] = relationship(
@@ -95,8 +99,8 @@ class Task(TimestampMixin):
     user_id: Mapped[int] = mapped_column(
         ForeignKey('user.id', ondelete='CASCADE')
     )
-    tag_id: Mapped[int] = mapped_column(
-        ForeignKey('tag.id', ondelete='CASCADE')
+    tag_id: Mapped[int | None] = mapped_column(
+        ForeignKey('tag.id', ondelete='SET NULL'), nullable=True, default=None
     )
 
     __table_args__ = (

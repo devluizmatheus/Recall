@@ -1,5 +1,5 @@
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from pydantic import (
     BaseModel,
@@ -21,8 +21,6 @@ class Token(BaseModel):
 class UserBase(BaseModel):
     name: str
     email: EmailStr
-    icon: str | None = None
-    banner: str | None = None
 
 
 class UserCreateSchema(UserBase):
@@ -61,6 +59,8 @@ class UserSchema(UserBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    icon: str | None = None
+    banner: str | None = None
 
 
 class TagBase(BaseModel):
@@ -87,13 +87,15 @@ class TagSchema(TagBase):
 class TaskBase(BaseModel):
     name: str
     text: str
-    due_date: datetime | None = None
+    day: date | None = None
+    start_at: datetime | None = None
+    end_at: datetime | None = None
     priority: TaskPriority = TaskPriority.LOW
-    status: TaskStatus = TaskStatus.PENDING
+    status: TaskStatus = TaskStatus.PENDING 
 
-    tag_id: int
+    tag_id: int | None = None
 
-    @field_validator('due_date')
+    @field_validator('start_at', 'end_at')
     @classmethod
     def to_utc(cls, value: datetime | None) -> datetime | None:
         if value is None:
@@ -101,6 +103,16 @@ class TaskBase(BaseModel):
         if value.tzinfo is None:
             return value.replace(tzinfo=UTC)
         return value.astimezone(UTC)
+
+    @model_validator(mode='after')
+    def check_period(self):
+        if (self.start_at or self.end_at) and not self.day:
+            raise ValueError('Escolha o dia antes do horário')
+        if self.end_at and not self.start_at:
+            raise ValueError('Defina o horário de início')
+        if self.start_at and self.end_at and self.end_at <= self.start_at:
+            raise ValueError('O fim precisa ser depois do início')
+        return self
 
 
 class TaskSchema(TaskBase):
@@ -112,14 +124,19 @@ class TaskSchema(TaskBase):
     @computed_field
     @property
     def is_overdue(self) -> bool:
-        if self.due_date is None or self.status == TaskStatus.DONE:
+        if self.status == TaskStatus.DONE:
             return False
 
-        due = self.due_date
-        if due.tzinfo is None:
-            due = due.replace(tzinfo=UTC)
+        limit = self.end_at or self.start_at
+        if limit:
+            if limit.tzinfo is None:
+                limit = limit.replace(tzinfo=UTC)
+            return limit < datetime.now(UTC)
 
-        return due < datetime.now(UTC)
+        if self.day:
+            return self.day < date.today()
+
+        return False
 
 
 class NoteBase(BaseModel):
@@ -127,11 +144,22 @@ class NoteBase(BaseModel):
     content: str
     tag_id: int | None = None
 
+    @field_validator('title')
+    @classmethod
+    def title_not_empty(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError('A nota precisa de um título')
+        return value
 
-class NoteSchema(NoteBase):
+
+class NoteSchema(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    title: str
+    content: str
+    tag_id: int | None = None
     user_id: int
 
 

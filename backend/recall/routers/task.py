@@ -31,19 +31,17 @@ async def TaskList(
     )
 
     if start:
-        query = query.where(
-            Task.due_date >= datetime.combine(start, time.min, tzinfo=UTC)
-        )
+        query = query.where(Task.day >= start)
 
     if end:
-        query = query.where(
-            Task.due_date
-            < datetime.combine(end + timedelta(days=1), time.min, tzinfo=UTC)
-        )
+        query = query.where(Task.day <= end)
 
     return (
         await session.scalars(
-            query.order_by(Task.due_date).offset(offset).limit(limit)
+            query.order_by(
+                Task.day.asc().nulls_last(),
+                Task.start_at.asc().nulls_first(),
+            ).offset(offset).limit(limit)
         )
     ).all()
 
@@ -67,17 +65,20 @@ async def TaskCreate(
     task: TaskBase, session: T_Session, current_user: T_CurrentUser
 ):
 
-    db_tag = await session.get(Tag, task.tag_id)
+    if task.tag_id is not None:
+        db_tag = await session.get(Tag, task.tag_id)
 
-    if not db_tag or db_tag.user_id != current_user.id:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail='Tag not found'
-        )
+        if not db_tag or db_tag.user_id != current_user.id:
+            raise HTTPException(
+                status_code=HTTPStatus.NOT_FOUND, detail='Tag not found'
+            )
 
     db_task = Task(
         name=task.name,
         text=task.text,
-        due_date=task.due_date,
+        day=task.day,
+        start_at=task.start_at,
+        end_at=task.end_at,
         priority=task.priority,
         status=task.status,
         tag_id=task.tag_id,
@@ -113,17 +114,20 @@ async def TaskUpdate(
             status_code=HTTPStatus.NOT_FOUND, detail='Task not found'
         )
 
-    db_tag = await session.get(Tag, task.tag_id)
+    if task.tag_id is not None:
+        db_tag = await session.get(Tag, task.tag_id)
 
-    if not db_tag or db_tag.user_id != current_user.id:
-        raise HTTPException(
-            status_code=HTTPStatus.NOT_FOUND, detail='Tag not found'
-        )
+        if not db_tag or db_tag.user_id != current_user.id:
+            raise HTTPException(
+                status_code=HTTPStatus.NOT_FOUND, detail='Tag not found'
+            )
 
     try:
         db_task.name = task.name
         db_task.text = task.text
-        db_task.due_date = task.due_date
+        db_task.day = task.day
+        db_task.start_at = task.start_at
+        db_task.end_at = task.end_at
         db_task.priority = task.priority
         db_task.status = task.status
         db_task.tag_id = task.tag_id
